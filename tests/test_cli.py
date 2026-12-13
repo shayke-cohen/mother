@@ -222,6 +222,16 @@ class CliTest(unittest.TestCase):
         good.write_text("nothing to see\n")
         self.assertEqual(run(["scan", str(good)], self.env).returncode, 0)
 
+    def test_scan_sk_needs_word_boundary(self):
+        # "high-risk-AI-…" in a URL blocked a worktree's sync for six days.
+        self.init()
+        url = self.ws / "memory" / "url.md"
+        url.write_text("see /2026/The-Digital-AI-Omnibus-deferral-of-high-risk-AI-obligations-under-the-AI-Act\n")
+        self.assertEqual(run(["scan", str(url)], self.env).returncode, 0)
+        key = self.ws / "memory" / "key.md"
+        key.write_text("KEY=" + "s" + "k-" + "a" * 30 + "\n")  # built at runtime
+        self.assertEqual(run(["scan", str(key)], self.env).returncode, 1)
+
     # -- sync
     def test_sync_local_only_commits(self):
         self.init()

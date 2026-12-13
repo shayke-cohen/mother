@@ -549,7 +549,8 @@ def validate_whatsapp(wa) -> list:
 SECRET_PATTERNS = [
     r"gh[pousr]_[A-Za-z0-9]{20,}",
     r"github_pat_[A-Za-z0-9_]{20,}",
-    r"sk-[A-Za-z0-9_-]{20,}",
+    # \b: "high-risk-AI-obligations-…" in a URL is not a key (guard.py has the same boundary).
+    r"\bsk-[A-Za-z0-9_-]{20,}",
     r"xox[baprs]-[A-Za-z0-9-]{10,}",
     r"AKIA[0-9A-Z]{16}",
     r"AIza[0-9A-Za-z_-]{30,}",
