@@ -51,7 +51,11 @@ CHECK_EVERY = timedelta(hours=24)     # waiting on someone else this long: a re-
 KEEP_WAITING = timedelta(days=3)      # Keep waiting on a chase card: no chase card for this long
 MARKS = ("checked", "keep", "drop", "done-keep")
 WAITING_TEXT_MAX = 2000
-_WAITING_RE = re.compile(r"^\W{0,3}Waiting on:\s*(.+?)\s*(?:—|–|--|-)\s*(.*?)\W{0,3}$", re.IGNORECASE)
+# Markdown marks may sit around the label, the name or the whole line. A single hyphen parts name and wait only with
+# spaces around it ("the code-review team — PR 12"), and a closing bracket at the end belongs to the wait.
+_WAITING_START = r"^\W{0,3}Waiting on:[*_`]{0,3}\s*[*_`]{0,3}"
+_WAITING_RE = re.compile(_WAITING_START + r"(.+?)[*_`]{0,3}\s*(?:—|–|--|(?<=\s)-(?=\s|$))\s*(.*?)[^\w)\]]{0,3}$", re.IGNORECASE)
+_WAITING_NOTHING_RE = re.compile(_WAITING_START + r"(?:nothing|nobody|no one)\W{0,3}$", re.IGNORECASE)
 _UNSAFE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
 _REPO_URL = re.compile(r"^https://[\w.-]+/[\w.-]+/[\w.-]+$")
 AGENTS = ("claude", "codex")
@@ -89,13 +93,18 @@ def _safe_line(v, cap: int) -> str:
 
 def waiting_line(text) -> Optional[dict]:
     """The `Waiting on: <who> — <what>` last line of a message, read in code: {state, on, what} with state
-    `waiting_manager` (the manager), `done` (nothing) or `waiting_other` (anyone else, named in `on`). None when the
-    message's last non-empty line is not one. (lib/chief.py reads a transcript's last message with it too.)"""
+    `waiting_manager` (the manager), `done` (nothing) or `waiting_other` (anyone else, named in `on`). `Waiting on:
+    nothing` needs no dash. None when the message's last non-empty line is not one. (lib/chief.py reads a transcript's
+    last message with it too.)"""
     rows = [l.strip() for l in str(text or "").splitlines() if l.strip()]
+    if rows and _WAITING_NOTHING_RE.match(rows[-1]):
+        return {"state": "done", "on": None, "what": ""}
     m = _WAITING_RE.match(rows[-1]) if rows else None
     if not m:
         return None
     who, what = _safe_line(m.group(1), WHO_MAX), _safe_line(m.group(2), WHAT_MAX)
+    if what.count("`") % 2:
+        what += "`"   # the closing mark of a command at the end went with the line's own marks
     low = who.lower()
     if low in ("nothing", "nobody", "no one"):
         return {"state": "done", "on": None, "what": what}

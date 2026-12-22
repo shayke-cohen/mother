@@ -1705,7 +1705,8 @@ paths: a pinned session under one gets no `Waiting on:` instruction, "Waiting on
 - **The wait.** A turn-end card passes the final message's last 2000 characters as `waiting_text`; `mother floor card`
   reads its last line in code (`waiting_line`, the parser the refresh uses) into the card's `waiting: {kind: manager |
   other | nothing, who, what, since}`. `since` holds while the same who (any case) and what repeat; a new wait starts now and
-  loses its marks. A card written with no such line keeps the wait it had. `tldr --stdin` also records a transcript's line
+  loses its marks. A bare `Waiting on: nothing` counts, and so does the line in bold. A card written with no such line keeps
+  the wait it had. `tldr --stdin` also records a transcript's line
   there (`note_waiting`), for a session whose mod is not running. A caller cannot set `waiting` or `done_kept` directly.
   Over budget a turn with no `wrap_up` writes no card, so its line waits for the next refresh.
 - **Check due.** `floor list` adds `waiting.check_due`: waiting on someone other than the manager for over 24 hours, with no
