@@ -214,6 +214,27 @@ class WaitingTest(unittest.TestCase):
         self.assertEqual(self.card(AT, "Waiting on: nothing — done")["waiting"]["kind"], "nothing")
         self.assertEqual(floor.waiting_line("Waiting on: Dana — x\nmore text"), None)   # only the last line counts
 
+    def test_a_bare_nothing_ends_the_wait_before_it(self):
+        self.card(AT, "Waiting on: Dana — the API key")
+        for n, line in enumerate(("Waiting on: nothing", "Waiting on: nothing.", "**Waiting on: nothing**", "**Waiting on:** nothing"), 1):
+            self.card(AT, "Waiting on: Dana — the API key")
+            got = self.card(AT + timedelta(hours=n), "All merged.\n\n" + line)["waiting"]
+            self.assertEqual((got["kind"], got["what"]), ("nothing", ""), line)
+        self.assertIsNone(floor.waiting_line("Waiting on: nothing much happened today"))   # prose, not the line
+
+    def test_the_line_in_bold_keeps_its_name_and_date(self):
+        for line in ("**Waiting on: Dana — the API key (check 2026-03-04)**", "**Waiting on: Dana** — the API key (check 2026-03-04)",
+                     "**Waiting on:** Dana — the API key (check 2026-03-04)", "Waiting on: Dana — the API key (check 2026-03-04)"):
+            self.assertEqual(floor.waiting_line(line), {"state": "waiting_other", "on": "Dana", "what": "the API key (check 2026-03-04)"}, line)
+        for line in ("**Waiting on: you** — pick a name", "**Waiting on: you — pick a name.**", "`Waiting on: you — pick a name`"):
+            self.assertEqual(floor.waiting_line(line), {"state": "waiting_manager", "on": None, "what": "pick a name"}, line)
+        self.assertEqual(floor.waiting_line("**Waiting on: you — run `npm login`**")["what"], "run `npm login`")
+
+    def test_a_hyphen_inside_a_name_does_not_split_it(self):
+        self.assertEqual(floor.waiting_line("Waiting on: the code-review team — PR 12")["on"], "the code-review team")
+        self.assertEqual(floor.waiting_line("Waiting on: Dana - the key"), {"state": "waiting_other", "on": "Dana", "what": "the key"})
+        self.assertEqual(floor.waiting_line("Waiting on: Dana -- the key")["what"], "the key")
+
     def test_since_is_kept_while_the_same_wait_repeats(self):
         self.card(AT, "Waiting on: Dana — the API key")
         later = AT + timedelta(hours=5)
