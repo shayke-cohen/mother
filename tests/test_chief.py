@@ -1727,13 +1727,13 @@ class TestHabits(Base):
     def log(self, at=AT, **row):
         return habits.append_actions(self.ws, at, [habits.clean_action(row, at, verbs=habits.VERBS + (habits.SHOWN,))])
 
-    def history(self, key=None, who="Sam", ignored=4, shown=5, verb="ignore", start=0):
+    def history(self, key=None, who="Sam", ignored=4, shown=5, verb="ignore", start=0, at=AT):
         """`shown` items of one bucket, `ignored` of them ignored (or closed), none engaged with."""
         for n in range(start, start + shown):
             k = key or "%s/%d.0" % (self.CHAN, 100 + n)
-            self.log(verb="shown", item_id="U9%d" % n, key=k, who=who, kind="fyi")
+            self.log(at, verb="shown", item_id="U9%d" % n, key=k, who=who, kind="fyi")
             if n - start < ignored:
-                self.log(verb=verb, item_id="U9%d" % n, key=k, who=who, kind="fyi")
+                self.log(at, verb=verb, item_id="U9%d" % n, key=k, who=who, kind="fyi")
 
     def decide(self, l, at=AT, cfg=None, **v):
         hub.append_inbox(self.ws, [l])
@@ -1810,8 +1810,9 @@ class TestHabits(Base):
         self.assertIsNone(habits.habits(self.ws, AT)["buckets"][0].get("prefers"))   # 3 against 3: not more
 
     def test_lines_carry_only_their_own_buckets(self):
-        self.history()
-        self.history(key="PLAT-1", who="Lee", start=20)
+        now = datetime.now(UTC)   # chief.lines counts the 30 days before the real clock, so a fixed date ages out
+        self.history(at=now)
+        self.history(key="PLAT-1", who="Lee", start=20, at=now)
         hub.append_inbox(self.ws, [self.chat(), line(key="OTHER-1", who="Kim")])
         got = {l["key"]: l["habits"] for l in chief.lines(self.ws, self.CFG)}
         self.assertEqual(got, {"%s/1.0" % self.CHAN: {"this_channel": {"shown": 5, "engaged": 0, "ignored": 4, "closed_unread": 0},
